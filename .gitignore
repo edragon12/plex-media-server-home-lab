@@ -30,6 +30,13 @@ docker-compose.override.yml
 /macos/downloads/
 /macos/plex/
 
+# Ubuntu example, if someone runs Compose inside the clone
+/ubuntu/plex/
+/ubuntu/radarr/
+/ubuntu/sonarr/
+/ubuntu/sabnzbd/
+/ubuntu/downloads/
+
 # Editor/system files
 .DS_Store
 *.swp

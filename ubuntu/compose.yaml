@@ -1,5 +1,6 @@
-# Verified DragonCorp deployment configuration, supplied October 16, 2026.
-# Review host paths and restart policy before deploying on another machine.
+# Ubuntu example: Plex, Radarr, Sonarr, and SABnzbd in one Compose file.
+# Review host paths, PUID/PGID, and Plex's restart policy before deploying.
+# See docs/ubuntu.md. Copy this file to /opt/media-server/compose.yaml.
 services:
   plex:
     image: lscr.io/linuxserver/plex:latest

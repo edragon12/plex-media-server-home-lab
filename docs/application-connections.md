@@ -1,6 +1,6 @@
 # Connect the applications
 
-> **Legacy Ubuntu setup.** The live server is an Apple Silicon Mac mini: native Plex, and Radarr, Sonarr, and SABnzbd under OrbStack. Connection steps for that host, including SABnzbd's host whitelist and the read-only `/tv2` mount, are in the [Mac mini guide](macos-mac-mini.md). This page is the original Ubuntu Compose network, where the download client host is `sabnzbd`.
+These steps match the [Ubuntu Compose file](../ubuntu/compose.yaml). Radarr and Sonarr reach SABnzbd at the hostname `sabnzbd`. The [Mac mini guide](macos-mac-mini.md) uses a LAN address for that download client, adds a SABnzbd host whitelist, and mounts a second TV folder read-only at `/tv2`. Plex on the Mac reads `/Volumes/<Drive>` paths.
 
 Complete each application's first-run wizard before integrating them. The exact screens can vary by release.
 
@@ -26,4 +26,4 @@ Plex sees both libraries read-only by design. Radarr and Sonarr manage media fil
 
 ## Portainer
 
-Portainer exists on the original DragonCorp host, but **no Portainer service is present in the verified Compose file**. Do not assume a Portainer port, volume name, or installation method from this repository. Document its existing deployment separately if you want it reproducible.
+Portainer is an optional Docker UI for the Ubuntu option. **No Portainer service is in the Compose file.** Install it yourself if you want it, and keep that deployment in your own notes. The Mac option uses OrbStack as its Docker UI.
