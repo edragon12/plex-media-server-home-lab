@@ -1,23 +1,70 @@
-# Ubuntu Plex Media Server — Docker Compose Setup Guide
+# Plex Media Server Home Lab
+
+The current server is an Apple Silicon **Mac mini (M4)**. **Plex** runs as the native macOS app. **Radarr**, **Sonarr**, and **SABnzbd** run in Docker Compose under **OrbStack**.
+
+Start with the [Mac mini guide](docs/macos-mac-mini.md) and the example file [`macos/compose.yaml`](macos/compose.yaml). The repository name still says Ubuntu. These docs treat the Mac as the live setup and keep the original Ubuntu Compose guide as a legacy reference. The root [`compose.yaml`](compose.yaml) is that Ubuntu file.
+
+> **Before you begin:** This is a documented working configuration, **not** a one-click installer. Adapt paths, user IDs, and application settings to your machine. Leave tokens, API keys, passwords, and claim codes out of git.
+
+## Current setup: Mac mini
+
+| Application | Where it runs | Local web address |
+| --- | --- | --- |
+| **Plex** | Native macOS app (`/Applications/Plex Media Server.app`) | `http://<mac-mini-ip>:32400/web` |
+| **Radarr** | OrbStack container | `http://<mac-mini-ip>:7878` |
+| **Sonarr** | OrbStack container | `http://<mac-mini-ip>:8989` |
+| **SABnzbd** | OrbStack container | `http://<mac-mini-ip>:8080` |
+
+`<mac-mini-ip>` stands in for the Mac's LAN address, held with a DHCP reservation. A home LAN of that shape uses addresses like `192.168.1.x`. Management ports stay on the LAN. Plex remote access is a manual forward of TCP **32400** only.
+
+Plex reads library folders on `/Volumes/<Drive>` directly. Radarr and Sonarr see the same disks through bind mounts: `/movies`, `/tv`, and a read-only `/tv2` for an NTFS volume that macOS mounts read-only. Compose lives in `~/media-server`. Plex data lives in `~/Library/Application Support/Plex Media Server`.
+
+The [Mac mini guide](docs/macos-mac-mini.md) walks through, in order:
+
+- Hardware, wired networking, and `pmset` (no sleep, autorestart, wake-on-LAN)
+- Login Items for Plex Media Server, OrbStack, and Tailscale
+- External disk layout and the read-only NTFS volume
+- Installing native Plex
+- OrbStack and [`macos/compose.yaml`](macos/compose.yaml) (`PUID` 501, `PGID` 20, long-syntax binds with `create_host_path: false`)
+- Remote access on port 32400
+- Moving the Ubuntu server (copy config, place Plex data in Application Support, repoint libraries, keep watch history)
+- Apps that are not on the Mac yet
+- Gotchas from the live machine
+
+### Not running on the Mac yet
+
+| App | Port | Status |
+| --- | --- | --- |
+| Seerr | `5055` | Not moved. Planned for the same Compose project |
+| Tautulli | `8181` | Not moved. Planned for the same Compose project |
+| Homarr | `7575` | Not moved. Planned for the same Compose project |
+| Uptime Kuma | `3001` | Not moved. Planned for the same Compose project |
+| Portainer | — | Dropped. OrbStack replaces it |
+
+## Original setup: Ubuntu Docker Compose
+
+> **Legacy.** This is the original Ubuntu configuration. The live server is the [Mac mini](docs/macos-mac-mini.md). Use this section to recreate the old host, or to see where a migration started (`/opt/media-server` and the root [`compose.yaml`](compose.yaml)).
 
 Build your own **self-hosted media server on Ubuntu** with **Plex, Radarr, Sonarr, and SABnzbd**. This repository includes a real-world Docker Compose configuration and practical setup instructions for beginners.
 
 > **Before you begin:** This is a documented working configuration, **not** a one-click installer. You must adapt storage paths, permissions, and application settings to your server. Portainer is installed separately on the original server and is not included in this Compose file.
 
-## What each application does
+### What each application does
 
 | Application | Role | Local web address |
 | --- | --- | --- |
-| **Plex** | Organizes and streams your personal media library | `http://SERVER_IP:32400/web` |
+| **Plex** | Organizes and streams your personal media library (container on this Ubuntu stack) | `http://SERVER_IP:32400/web` |
 | **Radarr** | Organizes your movie library | `http://SERVER_IP:7878` |
 | **Sonarr** | Organizes your TV library | `http://SERVER_IP:8989` |
 | **SABnzbd** | Download client for a provider you configure | `http://SERVER_IP:8080` |
 
 Replace `SERVER_IP` with the LAN IP of **your** Ubuntu server. Keep management interfaces private; do not forward these ports directly to the internet.
 
-## Prerequisites — what you need before starting
+On this Ubuntu stack, Plex is a container. The four rows above are the published Compose services. Seerr (port 5055), Tautulli (8181), Homarr (7575), and Uptime Kuma (3001) were never in this file and are not running on the Mac yet. Portainer was installed on the Ubuntu host only; the Mac uses OrbStack instead.
 
-### Hardware and software
+### Prerequisites — what you need before starting
+
+#### Hardware and software
 
 - **Ubuntu server:** A spare PC, mini PC, or server running a supported Ubuntu release, with an administrator account that can use `sudo`.
 - **Storage:** Enough free space for your movies, TV shows, application settings, and downloads. You should know where your drives or network shares are mounted.
@@ -25,7 +72,7 @@ Replace `SERVER_IP` with the LAN IP of **your** Ubuntu server. Keep management i
 - **Docker Engine and Docker Compose:** You will install these in Step 1 using the [official Docker Ubuntu guide](https://docs.docker.com/engine/install/ubuntu/).
 - **Git (recommended):** Helpful for cloning this repository; alternatively, download the Compose file manually.
 
-### Accounts, services, and initial setup
+#### Accounts, services, and initial setup
 
 To get the **complete media-management workflow** working, you'll need to set up all four applications plus a compatible download source. The applications run on your own server; they do **not** all require separate accounts on their official websites.
 
@@ -45,7 +92,7 @@ To get the **complete media-management workflow** working, you'll need to set up
 
 The example uses `PUID=1000`, `PGID=1000`, and `TZ=America/Chicago`. Verify your own values before deploying.
 
-## Step 1 — Prepare Ubuntu
+### Step 1 — Prepare Ubuntu
 
 Update your server:
 
@@ -65,7 +112,7 @@ sudo docker compose version
 
 Commands below use `sudo docker` so they work without adding your account to the Docker group. **Docker access is effectively root-level access**, so grant it only to trusted users.
 
-## Step 2 — Prepare your storage
+### Step 2 — Prepare your storage
 
 The original server uses these **host paths**:
 
@@ -90,7 +137,7 @@ ls -ld /srv/media/movies /srv/media/tv /srv/data/downloads
 
 Do not blindly change ownership of an existing library or network share. See [Storage and permissions](docs/storage-and-permissions.md) for more detail.
 
-## Step 3 — Get the configuration
+### Step 3 — Get the configuration
 
 Create a dedicated directory:
 
@@ -125,7 +172,7 @@ Check `id` and update `PUID`/`PGID` if your user IDs differ. Adjust `TZ` to your
 
 **Important:** The supplied Plex configuration has read-only media mounts and `restart: "no"`. Plex will not automatically restart after a reboot. Radarr, Sonarr, and SABnzbd use `restart: unless-stopped`. These settings reflect the original server; review them for your own needs.
 
-## Step 4 — Validate and start the containers
+### Step 4 — Validate and start the containers
 
 ```bash
 cd /opt/media-server
@@ -139,7 +186,7 @@ The `config` command should complete without errors. If a media mount is missing
 
 The first download may take several minutes depending on your connection.
 
-## Step 5 — Open the web interfaces
+### Step 5 — Open the web interfaces
 
 Find your Ubuntu server's local IP address:
 
@@ -151,7 +198,7 @@ Then, from a browser on the same trusted network, open the URLs in the table abo
 
 If a page does not load, check `sudo docker compose ps`, container logs, and your host firewall rules. Plex uses host networking in this example; the other three services publish ports `7878`, `8989`, and `8080`.
 
-## Step 6 — Connect the applications
+### Step 6 — Connect the applications
 
 1. Complete SABnzbd's first-run setup with your own provider and download configuration.
 2. In **Radarr**, use `/movies` as the root folder. Add SABnzbd as a download client, using host `sabnzbd`, port `8080`, and the SABnzbd API key.
@@ -160,7 +207,7 @@ If a page does not load, check `sudo docker compose ps`, container logs, and you
 
 Configure download categories and library scanning to suit your setup. See the [application connections guide](docs/application-connections.md) for more details.
 
-## Step 7 — Verify everything works
+### Step 7 — Verify everything works
 
 Check container status:
 
@@ -177,7 +224,7 @@ sudo docker compose logs --tail=100
 
 Confirm that Plex sees your libraries, Radarr/Sonarr can access their media folders, and the download client writes to the shared `/downloads` path. Do not assume file imports or hardlinks will work across separate storage filesystems without testing.
 
-## Everyday maintenance
+### Everyday maintenance
 
 ```bash
 cd /opt/media-server
@@ -206,16 +253,18 @@ The Compose file uses mutable `latest` tags. Pin tested versions if you want rep
 
 ## Further guides
 
-- [Storage and permissions](docs/storage-and-permissions.md)
-- [Application connections](docs/application-connections.md)
-- [Operations and troubleshooting](docs/operations-and-troubleshooting.md)
+- [Mac mini setup](docs/macos-mac-mini.md) — current server
+- [macOS Compose example](macos/compose.yaml)
+- [Storage and permissions](docs/storage-and-permissions.md) — legacy Ubuntu paths
+- [Application connections](docs/application-connections.md) — legacy Ubuntu
+- [Operations and troubleshooting](docs/operations-and-troubleshooting.md) — legacy Ubuntu
 - [Security and publishing](docs/security-and-publishing.md)
 
 ## Security and limitations
 
 This public repository intentionally excludes personal media, application configuration databases, API keys, credentials, SSH keys, and download-provider settings. The `.gitignore` excludes local application data. **Do not commit those files.**
 
-The example does not configure hardware transcoding, external storage mounts, a firewall, remote access, VPN, indexers, or Portainer. Those require separate setup and verification.
+The Ubuntu Compose example does not configure hardware transcoding, external storage mounts, a firewall, remote access, VPN, indexers, or Portainer. Those require separate setup and verification on an Ubuntu host. The [Mac mini guide](docs/macos-mac-mini.md) covers that machine's disks, power settings, and Plex remote access on port 32400. The Plex account token stays off this public repo.
 
 Use software and content in accordance with applicable laws and service terms.
 
@@ -229,7 +278,9 @@ This project does not host, provide, or link to any media. Plex, Radarr, Sonarr,
 
 MIT — see [LICENSE](LICENSE).
 
-## Architecture
+## Architecture (legacy Ubuntu Compose)
+
+This diagram is the original Ubuntu host. Plex is a container on the host network, and Radarr, Sonarr, and SABnzbd share Compose. On the Mac mini, Plex is the native app and is absent from [`macos/compose.yaml`](macos/compose.yaml).
 
 ![Animated request-to-playback flow. Steps light up in order: a Radarr or Sonarr request, an indexer search and the SABnzbd API, the Usenet download into /downloads, import into the movie and TV folders, a Plex library scan, and streaming to clients on port 32400.](docs/architecture-flow.gif)
 

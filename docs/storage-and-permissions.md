@@ -1,5 +1,7 @@
 # Storage and permissions
 
+> **Legacy Ubuntu setup.** The live server is an Apple Silicon Mac mini. Disk layout, the read-only NTFS volume, and `PUID` 501 / `PGID` 20 are in the [Mac mini guide](macos-mac-mini.md). This page is the original Ubuntu mapping.
+
 ## Original DragonCorp mapping
 
 | Host | Container | Used by |
