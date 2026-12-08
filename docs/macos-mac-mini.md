@@ -1,8 +1,10 @@
 # Mac mini media server
 
-Current home for this media server: an Apple Silicon **Mac mini (M4)** running a current macOS release (verified on macOS 26). **Plex** is the native macOS app. **Radarr**, **Sonarr**, and **SABnzbd** run in Docker Compose under **OrbStack** (verified with OrbStack 2.2.5).
+Option A in this repository: an Apple Silicon **Mac mini (M4)** running a current macOS release (verified on macOS 26). **Plex** is the native macOS app. **Radarr**, **Sonarr**, and **SABnzbd** run in Docker Compose under **OrbStack** (verified with OrbStack 2.2.5).
 
-This is a documented working layout. Adapt paths, IDs, and application settings to your machine. The example Compose file is [`macos/compose.yaml`](../macos/compose.yaml). Copy it to `~/media-server/compose.yaml`. The original Ubuntu guide stays in the [README](../README.md#original-setup-ubuntu-docker-compose).
+Option B runs the same four apps, including Plex, in Docker Compose on Ubuntu. See the [Ubuntu guide](ubuntu.md).
+
+This is a documented working layout. Adapt paths, IDs, and application settings to your machine. The example Compose file is [`macos/compose.yaml`](../macos/compose.yaml). Copy it to `~/media-server/compose.yaml`.
 
 Addresses in this guide are placeholders. Use your own LAN address anywhere you see `<mac-mini-ip>`. A typical home LAN uses addresses shaped like `192.168.1.x`. Volume names are placeholders such as `/Volumes/<Drive>`.
 
@@ -104,7 +106,7 @@ macOS mounts NTFS read-only with the built-in driver. This server does not add a
 
 ## Install Plex
 
-Use a **fresh** library here. If you are moving the Ubuntu server, install the app, quit it, and follow [Move from the Ubuntu server](#move-from-the-ubuntu-server) before you add libraries. Copying the data directory is what keeps watch history.
+For a new library, follow the steps below. To bring an existing Ubuntu Compose library across, install the app, quit it, and follow [Move a library onto the Mac](#move-a-library-onto-the-mac) before you add libraries. Copying the data directory is what keeps watch history.
 
 1. Download **Plex Media Server** for Mac (Apple Silicon) from [Plex's media server downloads](https://www.plex.tv/media-server-downloads/). The app on this machine was 1.43.6 at move time; newer builds are fine.
 2. Put **Plex Media Server** in `/Applications` (`/Applications/Plex Media Server.app`).
@@ -219,9 +221,9 @@ Leave Radarr (`7878`), Sonarr (`8989`), and SABnzbd (`8080`) off the router's fo
 
 If the Mac firewall is on, allow incoming connections for **Plex Media Server**.
 
-## Move from the Ubuntu server
+## Move a library onto the Mac
 
-The Ubuntu stack lived in `/opt/media-server` and is documented as the [original setup](../README.md#original-setup-ubuntu-docker-compose). The move below is what landed this Mac in its current state. `/opt/media-server` was left on the Ubuntu machine as the fallback. A tar archive was not taken. Make your own archive first if you want a packed rollback the original move did not have.
+The [Ubuntu option](ubuntu.md) keeps its stack in `/opt/media-server`. This section copies that project onto the Mac, places Plex's data where the native app reads it, and repoints libraries at `/Volumes`. Leave `/opt/media-server` on the Ubuntu machine until the Mac plays the library. Make your own archive first if you want a packed rollback in addition to that copy.
 
 Watch history comes along when the Plex data directory is copied. Scan the new `/Volumes` folders before you empty library trash, so Plex can match existing items and then drop the stale paths.
 
@@ -233,7 +235,7 @@ On the Ubuntu host, from `/opt/media-server`:
 sudo docker compose down
 ```
 
-Leave that directory in place until the Mac plays the library. Power the old machine off for Plex once you are done testing. Two Plex servers with the same libraries should not run together. On the Mac, do not start a `linuxserver/plex` container beside the native app. Both want port 32400.
+Leave that directory in place until the Mac plays the library. Stop Plex on the Ubuntu machine once you are done testing. Two Plex servers with the same libraries should not run together. On the Mac, do not start a `linuxserver/plex` container beside the native app. Both want port 32400.
 
 ### 2. Move the disks
 
@@ -284,7 +286,7 @@ mv "$HOME/media-server-import/sabnzbd" "$HOME/media-server/sabnzbd"
 cp /path/to/this/repo/macos/compose.yaml "$HOME/media-server/compose.yaml"
 ```
 
-Edit the copied Compose file's `/Volumes/<Drive>` placeholders. Leave the old Ubuntu `compose.yaml` out of `~/media-server`. Its host paths (`/mnt/media/...`, `/srv/data/downloads`) and its Plex service belong to the Ubuntu machine.
+Edit the copied Compose file's `/Volumes/<Drive>` placeholders. Keep [`ubuntu/compose.yaml`](../ubuntu/compose.yaml) on the Ubuntu machine. Its host paths (`/mnt/media/...`, `/srv/data/downloads`) and its Plex service are for that option.
 
 Then:
 
@@ -294,11 +296,11 @@ docker compose config
 docker compose up -d
 ```
 
-### 6. Repoint libraries and fix old paths
+### 6. Repoint libraries and fix paths
 
-**Plex.** Edit each library and replace folder paths with the `/Volumes/<Drive>` paths. The native app cannot use `/movies` or `/tv`. Scan, play an item you had already watched, and confirm the watch state is still there. Then empty trash so items at the old paths drop off. Emptying trash before the new scan finishes can drop history with the unmatched items.
+**Plex.** Edit each library and replace folder paths with the `/Volumes/<Drive>` paths. The native app cannot use `/movies` or `/tv`. Scan, play an item you had already watched, and confirm the watch state is still there. Then empty trash so items that still point at `/movies` or `/tv` drop off. Emptying trash before the new scan finishes can drop history with the unmatched items.
 
-On this move the Mac was claimed as its own Plex server, and the Ubuntu host was left powered off. When you no longer need the Ubuntu server as a rollback, remove it under Plex **Settings → Authorized Devices**. That cleanup was still open after cutover. Do it only after the Mac is the server you intend to keep.
+Claim the Mac as its own Plex server, and leave the Ubuntu Plex stopped while you test. When you will not start that Plex again, remove the Ubuntu server under Plex **Settings → Authorized Devices**.
 
 **Radarr and Sonarr.** `/movies` and `/tv` can stay if the new Compose file uses those container paths. Replace leftover host paths and Windows paths such as `D:\Media\...` with `/movies`, `/tv`, or `/tv2`. Point series that live on the NTFS disk at `/tv2`. Point the download client at `http://<mac-mini-ip>:8080`, and update SABnzbd's `host_whitelist` as in [Wire the apps together](#wire-the-apps-together).
 
@@ -306,9 +308,9 @@ On this move the Mac was claimed as its own Plex server, and the Ubuntu host was
 
 After playback looks right, the import tree at `~/media-server-import` is only a second copy of those secrets. Delete it when you are finished with it, or keep it somewhere outside the repo.
 
-## Not on the Mac yet
+## Optional apps
 
-These were not moved. The plan is to add them to the same Compose project:
+These are not in [`macos/compose.yaml`](../macos/compose.yaml). Add them to this Compose project if you want them. The Ubuntu file omits them too.
 
 | App | Port |
 | --- | --- |
@@ -317,7 +319,7 @@ These were not moved. The plan is to add them to the same Compose project:
 | Homarr | `7575` |
 | Uptime Kuma | `3001` |
 
-They are not in [`macos/compose.yaml`](../macos/compose.yaml) yet. **Portainer** managed containers on the Ubuntu host. It was dropped. OrbStack replaces it, and there is no Portainer service to copy.
+Portainer is not part of this option. OrbStack is the Docker runtime and UI. The Ubuntu option also leaves Portainer out of its Compose file; install it there separately if you want that UI.
 
 ## Gotchas
 
@@ -346,8 +348,9 @@ The [README disclaimer](../README.md#disclaimer) applies here. Use the software 
 ## Related pages
 
 - [Example Compose file](../macos/compose.yaml)
-- [README](../README.md), including the [original Ubuntu setup](../README.md#original-setup-ubuntu-docker-compose)
-- [Ubuntu storage and permissions](storage-and-permissions.md) (legacy paths)
+- [README](../README.md)
+- [Ubuntu guide](ubuntu.md) and [Ubuntu Compose file](../ubuntu/compose.yaml)
+- [Ubuntu storage and permissions](storage-and-permissions.md)
 - [Ubuntu application connections](application-connections.md)
 - [Ubuntu operations](operations-and-troubleshooting.md)
 - [Security and publishing](security-and-publishing.md)

@@ -1,8 +1,8 @@
 # Operations and troubleshooting
 
-> **Legacy Ubuntu setup.** The live server is an Apple Silicon Mac mini. Day-to-day commands, power settings, and Mac gotchas are in the [Mac mini guide](macos-mac-mini.md). This page is the original Ubuntu Compose host (`/opt/media-server`).
+Commands for the [Ubuntu option](ubuntu.md). The project directory in that example is `/opt/media-server`. Power settings, Login Items, and Mac gotchas are in the [Mac mini guide](macos-mac-mini.md).
 
-Run Compose commands from the project directory (original host: `/opt/media-server`).
+Run Compose commands from the project directory (`/opt/media-server` in this example).
 
 ```bash
 cd /opt/media-server
@@ -15,11 +15,11 @@ docker compose logs --tail=100 sabnzbd
 
 ## Plex does not start after reboot
 
-The verified Compose file uses `restart: "no"` for Plex. Start it manually with `docker compose up -d plex`, or deliberately revise the restart policy after considering your storage mount timing.
+This Compose file uses `restart: "no"` for Plex. Start it manually with `docker compose up -d plex`, or deliberately revise the restart policy after considering your storage mount timing.
 
 ## Missing libraries or empty folders
 
-Check the exact host paths and whether remote disks/shares are mounted. The original library paths contain nested `Media/Movies` and `Media/TV Shows` segments. Inspect `docker compose config` for resolved mounts. Avoid creating replacement empty directories when the real storage is offline.
+Check the exact host paths and whether remote disks/shares are mounted. The example library paths contain nested `Media/Movies` and `Media/TV Shows` segments. Inspect `docker compose config` for resolved mounts. Avoid creating replacement empty directories when the real storage is offline.
 
 ## Download import errors
 
