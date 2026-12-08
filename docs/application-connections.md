@@ -1,5 +1,7 @@
 # Connect the applications
 
+> **Legacy Ubuntu setup.** The live server is an Apple Silicon Mac mini: native Plex, and Radarr, Sonarr, and SABnzbd under OrbStack. Connection steps for that host, including SABnzbd's host whitelist and the read-only `/tv2` mount, are in the [Mac mini guide](macos-mac-mini.md). This page is the original Ubuntu Compose network, where the download client host is `sabnzbd`.
+
 Complete each application's first-run wizard before integrating them. The exact screens can vary by release.
 
 ## SABnzbd

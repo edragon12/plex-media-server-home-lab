@@ -23,6 +23,13 @@ docker-compose.override.yml
 /tv/
 /media/
 
+# macOS example, if someone runs Compose inside the clone
+/macos/radarr/
+/macos/sonarr/
+/macos/sabnzbd/
+/macos/downloads/
+/macos/plex/
+
 # Editor/system files
 .DS_Store
 *.swp

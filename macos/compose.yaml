@@ -1,0 +1,84 @@
+# Example Compose file for an Apple Silicon Mac mini running OrbStack.
+# Plex runs as the native macOS app and has no service in this file.
+#
+# Copy to ~/media-server/compose.yaml and replace every <placeholder>
+# before `docker compose up`. Config directories contain API keys;
+# keep the copied project out of git.
+#
+# PUID 501 and PGID 20 match the first local user and the staff group
+# on a typical Mac. Confirm with `id -u` and `id -g`.
+# Media binds set create_host_path: false so a missing disk does not
+# become an empty folder. Config directories and ./downloads may be created locally.
+
+name: media-server
+
+services:
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    ports:
+      - "7878:7878"
+    environment:
+      - PUID=501
+      - PGID=20
+      - TZ=America/Chicago
+    volumes:
+      - type: bind
+        source: ./radarr
+        target: /config
+      - type: bind
+        source: ./downloads
+        target: /downloads
+      - type: bind
+        source: "/Volumes/<Movies>/Media/Movies"
+        target: /movies
+        bind:
+          create_host_path: false
+    restart: unless-stopped
+
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    ports:
+      - "8989:8989"
+    environment:
+      - PUID=501
+      - PGID=20
+      - TZ=America/Chicago
+    volumes:
+      - type: bind
+        source: ./sonarr
+        target: /config
+      - type: bind
+        source: ./downloads
+        target: /downloads
+      - type: bind
+        source: "/Volumes/<TV>/Media/TV Shows"
+        target: /tv
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "/Volumes/<NTFS-Drive>/Media/TV Shows"
+        target: /tv2
+        read_only: true
+        bind:
+          create_host_path: false
+    restart: unless-stopped
+
+  sabnzbd:
+    image: lscr.io/linuxserver/sabnzbd:latest
+    container_name: sabnzbd
+    ports:
+      - "8080:8080"
+    environment:
+      - PUID=501
+      - PGID=20
+      - TZ=America/Chicago
+    volumes:
+      - type: bind
+        source: ./sabnzbd
+        target: /config
+      - type: bind
+        source: ./downloads
+        target: /downloads
+    restart: unless-stopped

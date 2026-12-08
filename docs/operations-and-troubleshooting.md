@@ -1,5 +1,7 @@
 # Operations and troubleshooting
 
+> **Legacy Ubuntu setup.** The live server is an Apple Silicon Mac mini. Day-to-day commands, power settings, and Mac gotchas are in the [Mac mini guide](macos-mac-mini.md). This page is the original Ubuntu Compose host (`/opt/media-server`).
+
 Run Compose commands from the project directory (original host: `/opt/media-server`).
 
 ```bash
