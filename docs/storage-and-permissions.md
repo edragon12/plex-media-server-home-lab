@@ -1,6 +1,6 @@
 # Storage and permissions
 
-Paths and IDs for the [Ubuntu option](ubuntu.md). The [Mac mini option](macos-mac-mini.md) uses `/Volumes/<Drive>`, `PUID` 501, and `PGID` 20, with one TV volume mounted read-only.
+Paths and IDs for the [Ubuntu option](ubuntu.md). The [Mac mini option](macos-mac-mini.md) uses `/Volumes/<Drive>`, `PUID` 501, and `PGID` 20, with one TV volume mounted read-only. On the Mac, Bazarr mounts the same `/movies`, `/tv`, and read-only `/tv2` paths so it can write subtitle files beside media on the writable volumes.
 
 ## Example host mapping
 

@@ -1,5 +1,7 @@
 # Example Compose file for an Apple Silicon Mac mini running OrbStack.
 # Plex runs as the native macOS app and has no service in this file.
+# Bazarr is in this file. Its in-app wiring to Radarr and Sonarr is a
+# separate step after the container starts.
 #
 # Copy to ~/media-server/compose.yaml and replace every <placeholder>
 # before `docker compose up`. Config directories contain API keys;
@@ -81,4 +83,35 @@ services:
       - type: bind
         source: ./downloads
         target: /downloads
+    restart: unless-stopped
+
+  bazarr:
+    image: lscr.io/linuxserver/bazarr:latest
+    container_name: bazarr
+    ports:
+      - "6767:6767"
+    environment:
+      - PUID=501
+      - PGID=20
+      - TZ=America/Chicago
+    volumes:
+      - type: bind
+        source: ./bazarr
+        target: /config
+      - type: bind
+        source: "/Volumes/<Movies>/Media/Movies"
+        target: /movies
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "/Volumes/<TV>/Media/TV Shows"
+        target: /tv
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "/Volumes/<NTFS-Drive>/Media/TV Shows"
+        target: /tv2
+        read_only: true
+        bind:
+          create_host_path: false
     restart: unless-stopped

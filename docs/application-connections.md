@@ -1,6 +1,6 @@
 # Connect the applications
 
-These steps match the [Ubuntu Compose file](../ubuntu/compose.yaml). Radarr and Sonarr reach SABnzbd at the hostname `sabnzbd`. The [Mac mini guide](macos-mac-mini.md) uses a LAN address for that download client, adds a SABnzbd host whitelist, and mounts a second TV folder read-only at `/tv2`. Plex on the Mac reads `/Volumes/<Drive>` paths.
+These steps match the [Ubuntu Compose file](../ubuntu/compose.yaml). Radarr and Sonarr reach SABnzbd at the hostname `sabnzbd`. The [Mac mini guide](macos-mac-mini.md) uses a LAN address for that download client, adds a SABnzbd host whitelist, mounts a second TV folder read-only at `/tv2`, and runs Bazarr. Plex on the Mac reads `/Volumes/<Drive>` paths.
 
 Complete each application's first-run wizard before integrating them. The exact screens can vary by release.
 
@@ -23,6 +23,16 @@ Open Radarr at `http://SERVER_IP:7878` and Sonarr at `http://SERVER_IP:8989`.
 Plex uses `network_mode: host` in this configuration. Open `http://SERVER_IP:32400/web` (subject to Plex's current setup and access settings). Add a Movies library rooted at `/movies` and a TV library rooted at `/tv`.
 
 Plex sees both libraries read-only by design. Radarr and Sonarr manage media files through their writable mounts.
+
+On Ubuntu, Plex and the other apps share the same container paths, so a library scan can see `/movies` and `/tv` directly. Configure library scanning to suit that host.
+
+## Mac mini: Plex scans and Bazarr
+
+On the Mac, Plex is the native app and the libraries live on `/Volumes/<Drive>`. Radarr and Sonarr write those folders from Docker as `/movies` and `/tv`. macOS FSEvents does not reliably notice those container writes on the external drives, so a finished import can sit on disk until Plex scans.
+
+Connect each app to Plex under **Settings → Connect → Plex Media Server**, with **Update Library** enabled and paths mapped from the container path to the `/Volumes` path Plex already uses. Also enable Plex **Scan my library periodically** and keep the interval at `3600` seconds. The step-by-step settings, including the `<PLEX_TOKEN>` placeholder, are in the [Mac mini guide](macos-mac-mini.md#plex-scans-after-imports-and-bazarr).
+
+Bazarr is in [`macos/compose.yaml`](../macos/compose.yaml) on port `6767`. After the container starts, open Bazarr, connect Radarr and Sonarr, set a default English `.srt` language profile for Movies and Series, and enable subtitle providers. On this Mac that in-app wiring is still pending. Keep the Plex token and the Radarr, Sonarr, and Bazarr API keys out of git.
 
 ## Portainer
 

@@ -1,8 +1,8 @@
 # Mac mini media server
 
-Option A in this repository: an Apple Silicon **Mac mini (M4)** running a current macOS release (verified on macOS 26). **Plex** is the native macOS app. **Radarr**, **Sonarr**, and **SABnzbd** run in Docker Compose under **OrbStack** (verified with OrbStack 2.2.5).
+Option A in this repository: an Apple Silicon **Mac mini (M4)** running a current macOS release (verified on macOS 26). **Plex** is the native macOS app. **Radarr**, **Sonarr**, **SABnzbd**, and **Bazarr** run in Docker Compose under **OrbStack** (verified with OrbStack 2.2.5).
 
-Option B runs the same four apps, including Plex, in Docker Compose on Ubuntu. See the [Ubuntu guide](ubuntu.md).
+Option B runs Plex, Radarr, Sonarr, and SABnzbd in Docker Compose on Ubuntu. Bazarr is in the Mac Compose file only. See the [Ubuntu guide](ubuntu.md).
 
 This is a documented working layout. Adapt paths, IDs, and application settings to your machine. The example Compose file is [`macos/compose.yaml`](../macos/compose.yaml). Copy it to `~/media-server/compose.yaml`.
 
@@ -58,7 +58,7 @@ In **System Settings → General → Login Items**, allow these apps to open at 
 | App | Why it starts |
 | --- | --- |
 | **Plex Media Server** | Native server on port 32400 |
-| **OrbStack** | Docker engine for Radarr, Sonarr, and SABnzbd |
+| **OrbStack** | Docker engine for Radarr, Sonarr, SABnzbd, and Bazarr |
 | **Tailscale** | Remote administration on this machine |
 
 Tailscale is listed because this Mac opens it at login for remote administration. Skip it if you do not use it. This page does not set up a tailnet. OrbStack and Plex Media Server are the two Login Items the media stack needs.
@@ -73,9 +73,9 @@ macOS mounts these drives under `/Volumes`. Plex, running as a Mac app, reads th
 
 | Volume | Format on this server | Host path | Who writes |
 | --- | --- | --- | --- |
-| `/Volumes/<Movies>` | exFAT | `/Volumes/<Movies>/Media/Movies` | Radarr, via `/movies` |
-| `/Volumes/<TV>` | exFAT | `/Volumes/<TV>/Media/TV Shows` | Sonarr, via `/tv` |
-| `/Volumes/<NTFS-Drive>` | NTFS | `/Volumes/<NTFS-Drive>/Media/TV Shows` | Nobody. Sonarr sees it read-only at `/tv2` |
+| `/Volumes/<Movies>` | exFAT | `/Volumes/<Movies>/Media/Movies` | Radarr, via `/movies`. Bazarr writes subtitle files beside the movies. |
+| `/Volumes/<TV>` | exFAT | `/Volumes/<TV>/Media/TV Shows` | Sonarr, via `/tv`. Bazarr writes subtitle files beside the episodes. |
+| `/Volumes/<NTFS-Drive>` | NTFS | `/Volumes/<NTFS-Drive>/Media/TV Shows` | Nobody. Sonarr and Bazarr see it read-only at `/tv2`. |
 
 Project directory, separate from the media disks:
 
@@ -86,6 +86,7 @@ Project directory, separate from the media disks:
   radarr/         # app data; contains secrets
   sonarr/         # app data; contains secrets
   sabnzbd/        # app data; contains secrets
+  bazarr/         # app data; contains secrets
 ```
 
 Plex data does **not** live in that folder. The native app uses `~/Library/Application Support/Plex Media Server`.
@@ -100,7 +101,7 @@ ls -ld "/Volumes/<Movies>/Media/Movies" \
 
 ### Read-only NTFS
 
-macOS mounts NTFS read-only with the built-in driver. This server does not add a third-party NTFS driver. Sonarr can read the shows already stored on `/Volumes/<NTFS-Drive>`, and Plex can play them. New episodes cannot be imported onto that disk until it is reformatted or the files move to the writable TV volume. That move is not planned.
+macOS mounts NTFS read-only with the built-in driver. This server does not add a third-party NTFS driver. Sonarr can read the shows already stored on `/Volumes/<NTFS-Drive>`, and Plex can play them. New episodes cannot be imported onto that disk until it is reformatted or the files move to the writable TV volume. That move is not planned. Bazarr can see those shows at `/tv2` and cannot write `.srt` files beside them.
 
 `/tv2` is the read-only mount in [`macos/compose.yaml`](../macos/compose.yaml). Keep new Sonarr imports on `/tv`.
 
@@ -157,7 +158,7 @@ Edit `~/media-server/compose.yaml`:
 - Set `TZ` to your time zone. The sample uses `America/Chicago`.
 - Replace `/Volumes/<Movies>`, `/Volumes/<TV>`, and `/Volumes/<NTFS-Drive>` with your volume names.
 
-`~/media-server` should stay outside the git clone. The directories `radarr/`, `sonarr/`, and `sabnzbd/` hold API keys and databases.
+`~/media-server` should stay outside the git clone. The directories `radarr/`, `sonarr/`, `sabnzbd/`, and `bazarr/` hold API keys and databases.
 
 ### What the Compose file runs
 
@@ -166,6 +167,7 @@ Edit `~/media-server/compose.yaml`:
 | Radarr | `lscr.io/linuxserver/radarr:latest` | `7878` | `/config`, `/downloads`, `/movies` |
 | Sonarr | `lscr.io/linuxserver/sonarr:latest` | `8989` | `/config`, `/downloads`, `/tv`, `/tv2` (read-only) |
 | SABnzbd | `lscr.io/linuxserver/sabnzbd:latest` | `8080` | `/config`, `/downloads` |
+| Bazarr | `lscr.io/linuxserver/bazarr:latest` | `6767` | `/config`, `/movies`, `/tv`, `/tv2` (read-only) |
 
 Every service uses `PUID=501`, `PGID=20`, `TZ=America/Chicago`, and `restart: unless-stopped`. The project name is `media-server`.
 
@@ -194,6 +196,7 @@ From another computer on the same LAN:
 | Radarr | `http://<mac-mini-ip>:7878` |
 | Sonarr | `http://<mac-mini-ip>:8989` |
 | SABnzbd | `http://<mac-mini-ip>:8080` |
+| Bazarr | `http://<mac-mini-ip>:6767` |
 | Plex | `http://<mac-mini-ip>:32400/web` |
 
 ## Wire the apps together
@@ -203,10 +206,124 @@ From another computer on the same LAN:
 3. In Radarr, set the root folder to `/movies`. Add SABnzbd as the download client at `http://<mac-mini-ip>:8080` with the API key from the SABnzbd UI. Containers on this Compose network can also reach the hostname `sabnzbd` on port `8080`. This server uses the LAN address.
 4. In Sonarr, set the writable root folder to `/tv` and point SABnzbd at the same place. Series that already live on the NTFS disk use paths under `/tv2`. New imports stay on `/tv`.
 5. In Plex, point libraries at the `/Volumes/<Drive>` folders in [Install Plex](#install-plex).
+6. Connect Radarr and Sonarr to Plex, turn on Plex's hourly library scan, and finish Bazarr in the app. Those steps are in [Plex scans after imports, and Bazarr](#plex-scans-after-imports-and-bazarr).
 
 An optional SABnzbd notification webhook can tell an automation tool that a download finished. A webhook URL is a secret. Leave it out of git.
 
 Indexer and import-list credentials stay inside Radarr and Sonarr. Refresh any credential that expired after a move, and keep the new value in the app.
+
+## Plex scans after imports, and Bazarr
+
+On December 22, 2026 this Mac gained three related changes. macOS FSEvents does not reliably notice file writes that Radarr and Sonarr make from inside Docker onto the external drives. Plex was missing newly imported media until someone started a scan by hand. Radarr and Sonarr now notify Plex directly, Plex also scans the libraries every hour as a backup, and Bazarr is in the Compose stack for subtitles.
+
+Plex on the Mac reads `/Volumes/<Drive>` paths. Radarr and Sonarr see the same folders as `/movies` and `/tv`. The Connect notifications below map those container paths to the host paths Plex already uses.
+
+The Plex account token is `PlexOnlineToken`. On this Mac it can be read from the defaults domain `com.plexapp.plexmediaserver`. That command prints the token. Use `<PLEX_TOKEN>` in notes, and leave the real value out of git, a gist, a pull request, and shell history you plan to share.
+
+```bash
+defaults read com.plexapp.plexmediaserver PlexOnlineToken
+```
+
+### 1. Add a Plex Media Server connection in Radarr
+
+Confirm Radarr can reach Plex on the Mac from inside Docker. HTTP 200 is the expected result:
+
+```bash
+docker exec radarr curl -sS -o /dev/null -w "%{http_code}\n" \
+  http://host.docker.internal:32400/identity
+```
+
+In Radarr, open **Settings → Connect → + → Plex Media Server**. The same connection can be created through `/api/v3/notification`. Name it something you will recognize, such as `PlexMini`.
+
+| Setting | Value |
+| --- | --- |
+| Host | `host.docker.internal` |
+| Port | `32400` |
+| Use SSL | Off |
+| Auth Token | `<PLEX_TOKEN>` |
+| Update Library | Enabled |
+| Map Paths From | `/movies` |
+| Map Paths To | `/Volumes/<Movies>/Media/Movies` |
+| Triggers | On Import/Download, On Upgrade, On Rename, On Movie Delete, On Movie File Delete, On Movie File Delete For Upgrade |
+
+Test the connection, then save. A successful API test returns HTTP 204. The UI shows a green check.
+
+### 2. Add a Plex Media Server connection in Sonarr
+
+In Sonarr, open **Settings → Connect → + → Plex Media Server**. The same connection can be created through `/api/v3/notification`. Name it the same way, such as `PlexMini`.
+
+| Setting | Value |
+| --- | --- |
+| Host | `host.docker.internal` |
+| Port | `32400` |
+| Use SSL | Off |
+| Auth Token | `<PLEX_TOKEN>` |
+| Update Library | Enabled |
+| Map Paths From | `/tv` |
+| Map Paths To | `/Volumes/<TV>/Media/TV Shows` |
+| Triggers | On Import/Download, On Upgrade, On Rename, On Series Add, On Series Delete, On Episode File Delete, On Episode File Delete For Upgrade |
+
+Test the connection, then save. A successful API test returns HTTP 200.
+
+The Connect form has one path map. New Sonarr imports land on `/tv`, which is the writable TV volume. Shows that already live on the NTFS disk stay under `/tv2` and `/Volumes/<NTFS-Drive>/Media/TV Shows`. The hourly scan in the next step still covers that second library folder.
+
+### 3. Enable Plex's hourly library scan
+
+The Connect notifications are the primary path. The periodic scan is the backup when a notification is missed.
+
+In Plex, open **Settings → Library**. Enable **Scan my library periodically** (`ScheduledLibraryUpdatesEnabled=1`) and keep **Library scan interval** (`ScheduledLibraryUpdateInterval`) at `3600` seconds, which is every hour.
+
+The same preference can be set on the Mac:
+
+```bash
+curl -sS -X PUT -H "X-Plex-Token: <PLEX_TOKEN>" \
+  "http://localhost:32400/:/prefs?ScheduledLibraryUpdatesEnabled=1"
+```
+
+Confirm both values:
+
+```bash
+curl -sS -H "X-Plex-Token: <PLEX_TOKEN>" \
+  "http://localhost:32400/:/prefs"
+```
+
+Look for `ScheduledLibraryUpdatesEnabled` set to `1` and `ScheduledLibraryUpdateInterval` set to `3600`. The response includes other preferences. Do not paste it into git.
+
+### 4. Add Bazarr to the Compose stack
+
+Back up the project Compose file before you edit it:
+
+```bash
+cd "$HOME/media-server"
+cp compose.yaml compose.yaml.bak-bazarr-YYYYMMDD
+```
+
+Replace `YYYYMMDD` with the date, for example `20261222`.
+
+Copy the `bazarr` service from [`macos/compose.yaml`](../macos/compose.yaml) into `~/media-server/compose.yaml`, or recopy the example file and put your volume names back. The service uses `lscr.io/linuxserver/bazarr:latest`, publishes port `6767`, and matches the other services' `PUID`, `PGID`, and `TZ`. Config lives in `./bazarr`. Media mounts are `/movies` and `/tv`, plus `/tv2` read-only.
+
+Start only Bazarr. The rest of the stack keeps running:
+
+```bash
+cd "$HOME/media-server"
+docker compose config
+docker compose up -d bazarr
+docker compose ps bazarr
+```
+
+Open Bazarr at `http://<mac-mini-ip>:6767`. Leave port `6767` off the router's forward list, the same way as Radarr, Sonarr, and SABnzbd.
+
+### 5. Finish Bazarr in the app
+
+On this Mac the container is in Compose. The in-app wiring below is still pending, and it is the last setup step:
+
+1. Open `http://<mac-mini-ip>:6767` and complete Bazarr's first-run screens.
+2. Connect Radarr at `http://<mac-mini-ip>:7878` with Radarr's API key. Containers on this Compose network can also use the hostname `radarr` on port `7878`. This server's download-client wiring uses the LAN address.
+3. Connect Sonarr at `http://<mac-mini-ip>:8989` with Sonarr's API key. The Compose hostname `sonarr` on port `8989` also works.
+4. Set a default English `.srt` language profile for Movies and for Series.
+5. Enable the subtitle providers you use. Provider credentials stay in Bazarr.
+
+Bazarr and Radarr both mount the movie folder at `/movies`. Bazarr and Sonarr both mount the writable TV folder at `/tv`. Those shared container paths mean Bazarr does not need a path map for the writable libraries. `/tv2` stays read-only, so Bazarr cannot save subtitle files for shows that still live on the NTFS disk.
 
 ## Remote access
 
@@ -217,7 +334,7 @@ Plex remote access on this server is a manual forward of TCP port **32400**.
 3. In Plex: **Settings → Remote Access**. Enable remote access, check **Manually specify public port**, and set `32400`.
 4. In **Settings → Network → LAN Networks**, list your home subnet so Plex treats those clients as local. For a LAN numbered `192.168.1.x`, that value is `192.168.1.0/24`. Use the prefix your network actually uses.
 
-Leave Radarr (`7878`), Sonarr (`8989`), and SABnzbd (`8080`) off the router's forward list. Use them from the LAN, or through a VPN you already trust. This guide does not publish those interfaces.
+Leave Radarr (`7878`), Sonarr (`8989`), SABnzbd (`8080`), and Bazarr (`6767`) off the router's forward list. Use them from the LAN, or through a VPN you already trust. This guide does not publish those interfaces.
 
 If the Mac firewall is on, allow incoming connections for **Plex Media Server**.
 
@@ -288,6 +405,8 @@ cp /path/to/this/repo/macos/compose.yaml "$HOME/media-server/compose.yaml"
 
 Edit the copied Compose file's `/Volumes/<Drive>` placeholders. Keep [`ubuntu/compose.yaml`](../ubuntu/compose.yaml) on the Ubuntu machine. Its host paths (`/mnt/media/...`, `/srv/data/downloads`) and its Plex service are for that option.
 
+The Ubuntu project does not include Bazarr. After Compose starts, add the `bazarr` service from [`macos/compose.yaml`](../macos/compose.yaml) if it is not already in the copied file, then finish [Plex scans after imports, and Bazarr](#plex-scans-after-imports-and-bazarr).
+
 Then:
 
 ```bash
@@ -302,7 +421,7 @@ docker compose up -d
 
 Claim the Mac as its own Plex server, and leave the Ubuntu Plex stopped while you test. When you will not start that Plex again, remove the Ubuntu server under Plex **Settings → Authorized Devices**.
 
-**Radarr and Sonarr.** `/movies` and `/tv` can stay if the new Compose file uses those container paths. Replace leftover host paths and Windows paths such as `D:\Media\...` with `/movies`, `/tv`, or `/tv2`. Point series that live on the NTFS disk at `/tv2`. Point the download client at `http://<mac-mini-ip>:8080`, and update SABnzbd's `host_whitelist` as in [Wire the apps together](#wire-the-apps-together).
+**Radarr and Sonarr.** `/movies` and `/tv` can stay if the new Compose file uses those container paths. Replace leftover host paths and Windows paths such as `D:\Media\...` with `/movies`, `/tv`, or `/tv2`. Point series that live on the NTFS disk at `/tv2`. Point the download client at `http://<mac-mini-ip>:8080`, and update SABnzbd's `host_whitelist` as in [Wire the apps together](#wire-the-apps-together). Then add the Plex Connect notifications in [Plex scans after imports, and Bazarr](#plex-scans-after-imports-and-bazarr).
 
 **Credentials.** An import-list credential (Trakt, on this server) had expired in Sonarr and Radarr. Generate a new one in each app. Store it there, not in git.
 
@@ -328,6 +447,8 @@ Portainer is not part of this option. OrbStack is the Docker runtime and UI. The
 - **No `timeout` command.** macOS does not ship GNU `timeout`. A command copied from Ubuntu that calls `timeout` fails with `command not found`. Remove it, or use `gtimeout` from GNU coreutils if you install that separately.
 - **Old Windows paths.** After the config copy, Sonarr still had paths such as `D:\Media\...`. Change those series and root folders to `/tv` or `/tv2`. Ubuntu host paths (`/mnt/media/...`) need the same pass in Radarr and Sonarr.
 - **Expired import-list credential.** The Trakt import list in Sonarr and Radarr had expired. Refresh it in each app. The new credential stays in the app config, which is gitignored and should remain outside this repo.
+- **New files missing from Plex.** Docker writes onto the external drives do not reliably raise macOS FSEvents, so Plex can miss an import until a scan. Keep the Radarr and Sonarr Plex connections enabled, and leave the hourly library scan on. See [Plex scans after imports, and Bazarr](#plex-scans-after-imports-and-bazarr).
+- **Subtitles on the NTFS disk.** `/tv2` is read-only. Bazarr can search those shows and cannot write `.srt` files beside them.
 
 ## Day to day
 
@@ -339,7 +460,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Plex updates through the Mac app, not through Compose. Quit Plex before you replace files in `~/Library/Application Support/Plex Media Server`. Back up `radarr/`, `sonarr/`, `sabnzbd/`, and the Plex data directory before image upgrades. Those copies contain secrets.
+Plex updates through the Mac app, not through Compose. Quit Plex before you replace files in `~/Library/Application Support/Plex Media Server`. Back up `radarr/`, `sonarr/`, `sabnzbd/`, `bazarr/`, and the Plex data directory before image upgrades. Those copies contain secrets.
 
 Image tags in the example are `latest`. Pin a build you have tested if you want a quieter upgrade.
 
@@ -351,6 +472,6 @@ The [README disclaimer](../README.md#disclaimer) applies here. Use the software 
 - [README](../README.md)
 - [Ubuntu guide](ubuntu.md) and [Ubuntu Compose file](../ubuntu/compose.yaml)
 - [Ubuntu storage and permissions](storage-and-permissions.md)
-- [Ubuntu application connections](application-connections.md)
-- [Ubuntu operations](operations-and-troubleshooting.md)
+- [Application connections](application-connections.md)
+- [Operations and troubleshooting](operations-and-troubleshooting.md)
 - [Security and publishing](security-and-publishing.md)
