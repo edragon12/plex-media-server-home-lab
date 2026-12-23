@@ -37,7 +37,7 @@ Plex runs from `/Applications/Plex Media Server.app`. Radarr, Sonarr, SABnzbd, a
 - Guide: [docs/macos-mac-mini.md](docs/macos-mac-mini.md)
 - Compose file: [macos/compose.yaml](macos/compose.yaml)
 
-The guide covers hardware and networking, `pmset`, Login Items, native Plex, OrbStack, disk layout, the read-only NTFS volume at `/tv2`, Plex scans after Radarr and Sonarr imports, Bazarr, remote access on port 32400, moving a library from the Ubuntu option, and gotchas. On this Mac, Bazarr's container is in Compose. Connecting Bazarr to Radarr and Sonarr in the app is still the last setup step.
+The guide covers hardware and networking, `pmset`, Login Items, native Plex, OrbStack, disk layout, the read-only NTFS volume at `/tv2`, Plex scans after Radarr and Sonarr imports, Bazarr, remote access on port 32400, moving a library from the Ubuntu option, and gotchas. On this Mac, Bazarr v1.6.3 is connected to Radarr and Sonarr, uses a default English `.srt` profile, and searches `supersubtitles` and `tvsubtitles`.
 
 ## Option B: Ubuntu
 

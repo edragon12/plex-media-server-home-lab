@@ -32,7 +32,7 @@ On the Mac, Plex is the native app and the libraries live on `/Volumes/<Drive>`.
 
 Connect each app to Plex under **Settings → Connect → Plex Media Server**, with **Update Library** enabled and paths mapped from the container path to the `/Volumes` path Plex already uses. Also enable Plex **Scan my library periodically** and keep the interval at `3600` seconds. The step-by-step settings, including the `<PLEX_TOKEN>` placeholder, are in the [Mac mini guide](macos-mac-mini.md#plex-scans-after-imports-and-bazarr).
 
-Bazarr is in [`macos/compose.yaml`](../macos/compose.yaml) on port `6767`. After the container starts, open Bazarr, connect Radarr and Sonarr, set a default English `.srt` language profile for Movies and Series, and enable subtitle providers. On this Mac that in-app wiring is still pending. Keep the Plex token and the Radarr, Sonarr, and Bazarr API keys out of git.
+Bazarr is in [`macos/compose.yaml`](../macos/compose.yaml) on port `6767`. On this Mac, Bazarr v1.6.3 is connected to Radarr at `radarr:7878` and Sonarr at `sonarr:8989` with SSL off, uses a default English `.srt` language profile (`profileId: 1`) for Movies and Series, and has `supersubtitles` and `tvsubtitles` enabled. The step-by-step settings are in the [Mac mini guide](macos-mac-mini.md#5-finish-bazarr-in-the-app). Keep the Plex token and the Radarr, Sonarr, and Bazarr API keys out of git.
 
 ## Portainer
 

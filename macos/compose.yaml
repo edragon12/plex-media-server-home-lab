@@ -1,7 +1,7 @@
 # Example Compose file for an Apple Silicon Mac mini running OrbStack.
 # Plex runs as the native macOS app and has no service in this file.
-# Bazarr is in this file. Its in-app wiring to Radarr and Sonarr is a
-# separate step after the container starts.
+# Bazarr is in this file. After the container starts, connect it to
+# Radarr and Sonarr in the Bazarr UI. See docs/macos-mac-mini.md.
 #
 # Copy to ~/media-server/compose.yaml and replace every <placeholder>
 # before `docker compose up`. Config directories contain API keys;

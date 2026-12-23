@@ -206,7 +206,7 @@ From another computer on the same LAN:
 3. In Radarr, set the root folder to `/movies`. Add SABnzbd as the download client at `http://<mac-mini-ip>:8080` with the API key from the SABnzbd UI. Containers on this Compose network can also reach the hostname `sabnzbd` on port `8080`. This server uses the LAN address.
 4. In Sonarr, set the writable root folder to `/tv` and point SABnzbd at the same place. Series that already live on the NTFS disk use paths under `/tv2`. New imports stay on `/tv`.
 5. In Plex, point libraries at the `/Volumes/<Drive>` folders in [Install Plex](#install-plex).
-6. Connect Radarr and Sonarr to Plex, turn on Plex's hourly library scan, and finish Bazarr in the app. Those steps are in [Plex scans after imports, and Bazarr](#plex-scans-after-imports-and-bazarr).
+6. Connect Radarr and Sonarr to Plex, turn on Plex's hourly library scan, and finish Bazarr in the app. Those steps are in [Plex scans after imports, and Bazarr](#plex-scans-after-imports-and-bazarr). On this Mac, Bazarr reaches Radarr at `radarr:7878` and Sonarr at `sonarr:8989`.
 
 An optional SABnzbd notification webhook can tell an automation tool that a download finished. A webhook URL is a secret. Leave it out of git.
 
@@ -315,15 +315,32 @@ Open Bazarr at `http://<mac-mini-ip>:6767`. Leave port `6767` off the router's f
 
 ### 5. Finish Bazarr in the app
 
-On this Mac the container is in Compose. The in-app wiring below is still pending, and it is the last setup step:
+On this Mac the in-app wiring is complete and verified. Bazarr v1.6.3 is reachable at `http://<mac-mini-ip>:6767`. The same settings can be saved in the UI or with `POST /api/system/settings`. Keep API keys in Bazarr. Write them in notes as `<RADARR_API_KEY>` and `<SONARR_API_KEY>`.
 
-1. Open `http://<mac-mini-ip>:6767` and complete Bazarr's first-run screens.
-2. Connect Radarr at `http://<mac-mini-ip>:7878` with Radarr's API key. Containers on this Compose network can also use the hostname `radarr` on port `7878`. This server's download-client wiring uses the LAN address.
-3. Connect Sonarr at `http://<mac-mini-ip>:8989` with Sonarr's API key. The Compose hostname `sonarr` on port `8989` also works.
-4. Set a default English `.srt` language profile for Movies and for Series.
-5. Enable the subtitle providers you use. Provider credentials stay in Bazarr.
+1. Open `http://<mac-mini-ip>:6767` and complete Bazarr's first-run screens if they still appear.
+2. Connect Radarr and Sonarr on the Compose network. SSL stays off. Use the Docker service names:
+
+| App | Host | Port | SSL | API key |
+| --- | --- | --- | --- | --- |
+| Radarr | `radarr` | `7878` | Off | `<RADARR_API_KEY>` |
+| Sonarr | `sonarr` | `8989` | Off | `<SONARR_API_KEY>` |
+
+3. Enable English (`en`). Create a basic **English** `.srt` language profile (`profileId: 1`, hearing-impaired off, forced off) and set it as the default profile for both Movies and Series.
+4. Enable the free providers that need no account: `supersubtitles` and `tvsubtitles`. A free OpenSubtitles.com or Subdl account in Bazarr is an optional later upgrade for higher hit rates. Provider credentials stay in Bazarr.
 
 Bazarr and Radarr both mount the movie folder at `/movies`. Bazarr and Sonarr both mount the writable TV folder at `/tv`. Those shared container paths mean Bazarr does not need a path map for the writable libraries. `/tv2` stays read-only, so Bazarr cannot save subtitle files for shows that still live on the NTFS disk.
+
+### 6. Verify the stack
+
+Starting only Bazarr left the other containers running. On this Mac, `bazarr`, `radarr`, `sonarr`, `sabnzbd`, and `seerr` were up, and none of the existing containers had been restarted. Seerr is still outside [`macos/compose.yaml`](../macos/compose.yaml); this Mac runs it as a separate container on port `5055`.
+
+```bash
+cd "$HOME/media-server"
+docker compose ps
+curl -sS -o /dev/null -w "%{http_code}\n" http://localhost:32400/identity
+```
+
+Plex `http://localhost:32400/identity` returned HTTP 200.
 
 ## Remote access
 
@@ -429,7 +446,7 @@ After playback looks right, the import tree at `~/media-server-import` is only a
 
 ## Optional apps
 
-These are not in [`macos/compose.yaml`](../macos/compose.yaml). Add them to this Compose project if you want them. The Ubuntu file omits them too.
+These are not in [`macos/compose.yaml`](../macos/compose.yaml). Add them to this Compose project if you want them. The Ubuntu file omits them too. This Mac already runs Seerr as a separate container on port `5055`.
 
 | App | Port |
 | --- | --- |

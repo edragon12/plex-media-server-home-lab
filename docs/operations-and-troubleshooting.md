@@ -56,4 +56,4 @@ docker compose logs --tail=100 bazarr
 
 The web UI is `http://<mac-mini-ip>:6767`. If the container is up and the page does not load, check that port `6767` is free and that the media volumes were mounted. `/tv2` is read-only, so subtitle files cannot be written for shows that still live on the NTFS disk.
 
-On this Mac, connecting Bazarr to Radarr and Sonarr, choosing the English `.srt` language profile, and enabling providers is still the unfinished in-app step. See the [Mac mini guide](macos-mac-mini.md#5-finish-bazarr-in-the-app).
+On this Mac, Bazarr v1.6.3 is connected to Radarr at `radarr:7878` and Sonarr at `sonarr:8989`, uses the default English `.srt` profile, and searches `supersubtitles` and `tvsubtitles`. If subtitles stop arriving, confirm those connections, the language profile, and the providers. See the [Mac mini guide](macos-mac-mini.md#5-finish-bazarr-in-the-app). After a Bazarr-only start on this Mac, `bazarr`, `radarr`, `sonarr`, `sabnzbd`, and `seerr` were up, the existing containers had not been restarted, and Plex `http://localhost:32400/identity` returned HTTP 200. Seerr runs outside the example Compose file.
