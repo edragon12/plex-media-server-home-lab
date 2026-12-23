@@ -3,6 +3,7 @@
 /radarr/
 /sonarr/
 /sabnzbd/
+/bazarr/
 
 # Secrets and local overrides
 .env
@@ -27,6 +28,7 @@ docker-compose.override.yml
 /macos/radarr/
 /macos/sonarr/
 /macos/sabnzbd/
+/macos/bazarr/
 /macos/downloads/
 /macos/plex/
 

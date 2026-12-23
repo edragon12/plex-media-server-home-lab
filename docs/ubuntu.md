@@ -2,7 +2,7 @@
 
 Option B in this repository: **Plex**, **Radarr**, **Sonarr**, and **SABnzbd** all run from one Docker Compose file on Ubuntu. Plex uses the host network. The other three apps publish their web ports and talk to SABnzbd on the Compose network.
 
-Option A runs Plex as a native Mac app and the other three under OrbStack. See the [Mac mini guide](macos-mac-mini.md) and [README](../README.md).
+Option A runs Plex as a native Mac app and Radarr, Sonarr, SABnzbd, and Bazarr under OrbStack. See the [Mac mini guide](macos-mac-mini.md) and [README](../README.md).
 
 Adapt paths, permissions, and application settings to your server. The Compose file is [`ubuntu/compose.yaml`](../ubuntu/compose.yaml). Copy it to `/opt/media-server/compose.yaml`.
 
@@ -19,7 +19,7 @@ Adapt paths, permissions, and application settings to your server. The Compose f
 
 Replace `SERVER_IP` with the LAN IP of **your** Ubuntu server. Keep management interfaces private; do not forward these ports directly to the internet.
 
-On this stack, Plex is a container. The four rows above are the services in [`ubuntu/compose.yaml`](../ubuntu/compose.yaml). Seerr (port 5055), Tautulli (8181), Homarr (7575), and Uptime Kuma (3001) are optional and are not in the file. Portainer is an optional Docker UI and is not in the file either. The Mac option uses OrbStack and also omits those optional apps.
+On this stack, Plex is a container. The four rows above are the services in [`ubuntu/compose.yaml`](../ubuntu/compose.yaml). Seerr (port 5055), Tautulli (8181), Homarr (7575), and Uptime Kuma (3001) are optional and are not in the file. Portainer is an optional Docker UI and is not in the file either. The Mac option uses OrbStack, includes Bazarr, and also omits those optional apps.
 
 ## Prerequisites — what you need before starting
 
@@ -222,7 +222,7 @@ This Compose example does not configure hardware transcoding, a firewall, remote
 
 ## Architecture
 
-Plex uses the host network. Radarr, Sonarr, and SABnzbd share the Compose network. On the [Mac mini option](macos-mac-mini.md), Plex is the native app and is absent from [`macos/compose.yaml`](../macos/compose.yaml).
+Plex uses the host network. Radarr, Sonarr, and SABnzbd share the Compose network. On the [Mac mini option](macos-mac-mini.md), Plex is the native app and is absent from [`macos/compose.yaml`](../macos/compose.yaml). That Mac file also runs Bazarr. Radarr and Sonarr notify Plex after imports, and Plex scans the libraries every hour as a backup.
 
 ![Animated request-to-playback flow. Steps light up in order: a Radarr or Sonarr request, an indexer search and the SABnzbd API, the Usenet download into /downloads, import into the movie and TV folders, a Plex library scan, and streaming to clients on port 32400.](architecture-flow.gif)
 
